@@ -9,6 +9,8 @@ interface Service {
   id: string
   title: string
   price_per_session: number
+  price_per_hour: number | null
+  pricing_type: string
   duration_hours: number
   description?: string
 }
@@ -29,10 +31,10 @@ interface CleanerRow {
 
 export default function BookPage({ params, searchParams }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ service?: string }>
+  searchParams: Promise<{ service?: string; date?: string; startTime?: string }>
 }) {
   const cleanerId = use(params).id
-  const { service: serviceId } = use(searchParams)
+  const { service: serviceId, date: initDate, startTime: initTime } = use(searchParams)
 
   const [cleaner, setCleaner] = useState<Cleaner | null>(null)
   const [selectedService, setSelectedService] = useState<Service | null>(null)
@@ -41,6 +43,7 @@ export default function BookPage({ params, searchParams }: {
   const [address, setAddress] = useState('')
   const [areaSqm, setAreaSqm] = useState('')
   const [notes, setNotes] = useState('')
+  const [hoursBooked, setHoursBooked] = useState(2)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const router = useRouter()
@@ -61,9 +64,17 @@ export default function BookPage({ params, searchParams }: {
           : data.services?.[0]
         if (svc) setSelectedService(svc as Service)
       }
+      if (initDate) setSelectedDate(initDate)
+      if (initTime) setSelectedTime(initTime)
     }
     load()
-  }, [cleanerId, serviceId])
+  }, [cleanerId, serviceId, initDate, initTime])
+
+  const totalAmount = selectedService
+    ? selectedService.pricing_type === 'hourly'
+      ? (selectedService.price_per_hour || 0) * hoursBooked
+      : selectedService.price_per_session
+    : 0
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -92,6 +103,7 @@ export default function BookPage({ params, searchParams }: {
         address,
         areaSqm: areaSqm ? parseInt(areaSqm) : null,
         notes,
+        hoursBooked: selectedService?.pricing_type === 'hourly' ? hoursBooked : undefined,
       }),
     })
 
@@ -155,11 +167,40 @@ export default function BookPage({ params, searchParams }: {
                     </div>
                   </div>
                   <span className="font-semibold text-[#8FAD82]">
-                    NT${service.price_per_session.toLocaleString('zh-TW')}
+                    {service.pricing_type === 'hourly'
+                      ? `NT${(service.price_per_hour || 0).toLocaleString('zh-TW')}/hr`
+                      : `NT${service.price_per_session.toLocaleString('zh-TW')}`}
                   </span>
                 </label>
               ))}
             </div>
+          </div>
+        )}
+
+        {/* Hours Selection (hourly pricing only) */}
+        {selectedService?.pricing_type === 'hourly' && (
+          <div className="bg-white rounded-2xl border border-[#E8EDE6] p-6">
+            <h2 className="font-medium text-[#1A1A1A] mb-4">選擇服務時數</h2>
+            <div className="flex items-center gap-4">
+              <button
+                type="button"
+                onClick={() => setHoursBooked(h => Math.max(1, h - 0.5))}
+                className="w-10 h-10 rounded-full border border-[#E8EDE6] text-[#1A1A1A] text-lg hover:border-[#8FAD82] transition-colors flex items-center justify-center"
+              >
+                −
+              </button>
+              <span className="text-2xl font-semibold text-[#1A1A1A] w-16 text-center">
+                {hoursBooked} 小時
+              </span>
+              <button
+                type="button"
+                onClick={() => setHoursBooked(h => Math.min(8, h + 0.5))}
+                className="w-10 h-10 rounded-full border border-[#E8EDE6] text-[#1A1A1A] text-lg hover:border-[#8FAD82] transition-colors flex items-center justify-center"
+              >
+                +
+              </button>
+            </div>
+            <p className="text-xs text-[#9CA3AF] mt-2">最少 1 小時，最多 8 小時（每次 0.5 小時）</p>
           </div>
         )}
 
@@ -233,13 +274,15 @@ export default function BookPage({ params, searchParams }: {
               </div>
               <div className="flex justify-between">
                 <span className="text-[#6B7280]">服務時間</span>
-                <span className="text-[#1A1A1A]">{selectedService.duration_hours} 小時</span>
+                <span className="text-[#1A1A1A]">
+                  {selectedService.pricing_type === 'hourly' ? `${hoursBooked} 小時` : `${selectedService.duration_hours} 小時`}
+                </span>
               </div>
               <div className="border-t border-[#8FAD82]/20 my-3" />
               <div className="flex justify-between font-semibold text-base">
                 <span className="text-[#1A1A1A]">總金額</span>
                 <span className="text-[#8FAD82]">
-                  NT${selectedService.price_per_session.toLocaleString('zh-TW')}
+                  NT${totalAmount.toLocaleString('zh-TW')}
                 </span>
               </div>
             </div>

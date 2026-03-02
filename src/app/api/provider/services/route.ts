@@ -41,10 +41,16 @@ export async function POST(request: NextRequest) {
   if (!cleanerId) return NextResponse.json({ error: 'Not a cleaner' }, { status: 403 })
 
   const body = await request.json()
-  const { title, description, categoryId, durationHours, pricePerSession, minAreaSqm, maxAreaSqm, serviceArea } = body
+  const { title, description, categoryId, durationHours, pricePerSession, pricePerHour, pricingType, minAreaSqm, maxAreaSqm, serviceArea } = body
 
-  if (!title || !pricePerSession || !durationHours) {
+  if (!title || !durationHours) {
     return NextResponse.json({ error: '缺少必要欄位' }, { status: 400 })
+  }
+  if (pricingType === 'hourly' && !pricePerHour) {
+    return NextResponse.json({ error: '按小時計費需填寫時薪' }, { status: 400 })
+  }
+  if (pricingType !== 'hourly' && !pricePerSession) {
+    return NextResponse.json({ error: '按次計費需填寫服務費用' }, { status: 400 })
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -57,7 +63,9 @@ export async function POST(request: NextRequest) {
       title,
       description: description || null,
       duration_hours: durationHours,
-      price_per_session: pricePerSession,
+      price_per_session: pricePerSession || 0,
+      pricing_type: pricingType || 'session',
+      price_per_hour: pricePerHour || null,
       min_area_sqm: minAreaSqm || null,
       max_area_sqm: maxAreaSqm || null,
       service_area: serviceArea || null,

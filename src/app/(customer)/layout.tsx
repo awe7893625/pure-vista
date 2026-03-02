@@ -62,12 +62,14 @@ export default async function CustomerLayout({ children }: { children: React.Rea
                     清潔師後台
                   </Link>
                 ) : (
-                  <Link
-                    href="/account/bookings"
-                    className="text-sm text-[#6B7280] hover:text-[#1A1A1A] px-3 py-1.5 hidden sm:inline-flex"
-                  >
-                    我的預約
-                  </Link>
+                  <div className="hidden sm:flex items-center gap-1">
+                    <Link href="/requests" className="text-sm text-[#6B7280] hover:text-[#1A1A1A] px-3 py-1.5">
+                      我的需求
+                    </Link>
+                    <Link href="/account/bookings" className="text-sm text-[#6B7280] hover:text-[#1A1A1A] px-3 py-1.5">
+                      我的預約
+                    </Link>
+                  </div>
                 )}
               </>
             ) : (

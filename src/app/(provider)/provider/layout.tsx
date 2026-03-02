@@ -29,6 +29,7 @@ export default async function ProviderLayout({ children }: { children: React.Rea
   const navItems = [
     { href: '/provider/dashboard', label: '儀表板', icon: '📊' },
     { href: '/provider/bookings', label: '訂單管理', icon: '📋' },
+    { href: '/provider/requests', label: '客戶需求', icon: '📬' },
     { href: '/provider/services', label: '服務項目', icon: '✨' },
     { href: '/provider/availability', label: '可接單時段', icon: '📅' },
     { href: '/provider/earnings', label: '收入撥款', icon: '💰' },

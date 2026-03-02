@@ -13,6 +13,8 @@ interface ServiceRow {
   description?: string
   duration_hours: number
   price_per_session: number
+  pricing_type?: string
+  price_per_hour?: number
   min_area_sqm?: number
   max_area_sqm?: number
   is_active: boolean
@@ -57,8 +59,15 @@ async function getCleaner(id: string) {
   return data as unknown as CleanerRow | null
 }
 
-export default async function CleanerPage({ params }: { params: Promise<{ cleanerId: string }> }) {
+export default async function CleanerPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ cleanerId: string }>
+  searchParams: Promise<{ date?: string; startTime?: string }>
+}) {
   const { cleanerId } = await params
+  const sp = await searchParams
   const cleaner = await getCleaner(cleanerId)
   if (!cleaner) notFound()
 
@@ -68,7 +77,10 @@ export default async function CleanerPage({ params }: { params: Promise<{ cleane
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
       {/* Back */}
-      <Link href="/cleaners" className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#1A1A1A] mb-6 transition-colors">
+      <Link
+        href={sp.date ? `/cleaners?date=${sp.date}&startTime=${sp.startTime}` : '/cleaners'}
+        className="inline-flex items-center gap-1 text-sm text-[#6B7280] hover:text-[#1A1A1A] mb-6 transition-colors"
+      >
         ← 返回列表
       </Link>
 
@@ -132,12 +144,23 @@ export default async function CleanerPage({ params }: { params: Promise<{ cleane
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-xl font-semibold text-[#8FAD82]">
-                      NT${service.price_per_session.toLocaleString('zh-TW')}
-                    </p>
-                    <p className="text-xs text-[#9CA3AF] mb-3">/ 次</p>
+                    {service.pricing_type === 'hourly' ? (
+                      <>
+                        <p className="text-xl font-semibold text-[#8FAD82]">
+                          NT${(service.price_per_hour || 0).toLocaleString('zh-TW')}
+                        </p>
+                        <p className="text-xs text-[#9CA3AF] mb-3">/ 小時</p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-xl font-semibold text-[#8FAD82]">
+                          NT${service.price_per_session.toLocaleString('zh-TW')}
+                        </p>
+                        <p className="text-xs text-[#9CA3AF] mb-3">/ 次</p>
+                      </>
+                    )}
                     <Link
-                      href={`/book/${cleaner.id}?service=${service.id}`}
+                      href={`/book/${cleaner.id}?service=${service.id}${sp.date ? `&date=${sp.date}&startTime=${sp.startTime}` : ''}`}
                       className="inline-flex items-center justify-center px-5 py-2 bg-[#8FAD82] text-white rounded-xl text-sm font-medium hover:bg-[#6B8F5E] transition-colors"
                     >
                       立即預約

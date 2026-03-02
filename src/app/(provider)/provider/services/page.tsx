@@ -8,6 +8,8 @@ interface Service {
   description?: string
   duration_hours: number
   price_per_session: number
+  pricing_type?: string
+  price_per_hour?: number | null
   is_active: boolean
   category?: { name: string; icon?: string }
 }
@@ -26,7 +28,9 @@ export default function ProviderServicesPage() {
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState({
     title: '', description: '', categoryId: '',
-    durationHours: 2, pricePerSession: 1000, minAreaSqm: '', maxAreaSqm: '',
+    durationHours: 2, pricePerSession: 1000, pricePerHour: 800,
+    pricingType: 'session' as 'session' | 'hourly',
+    minAreaSqm: '', maxAreaSqm: '',
   })
 
   const loadServices = useCallback(async () => {
@@ -55,7 +59,9 @@ export default function ProviderServicesPage() {
         description: form.description || null,
         categoryId: form.categoryId || null,
         durationHours: form.durationHours,
-        pricePerSession: form.pricePerSession,
+        pricePerSession: form.pricingType === 'session' ? form.pricePerSession : 0,
+        pricePerHour: form.pricingType === 'hourly' ? form.pricePerHour : null,
+        pricingType: form.pricingType,
         minAreaSqm: form.minAreaSqm ? parseInt(form.minAreaSqm) : null,
         maxAreaSqm: form.maxAreaSqm ? parseInt(form.maxAreaSqm) : null,
       }),
@@ -64,7 +70,7 @@ export default function ProviderServicesPage() {
     if (res.ok) {
       setShowForm(false)
       setEditingService(null)
-      setForm({ title: '', description: '', categoryId: '', durationHours: 2, pricePerSession: 1000, minAreaSqm: '', maxAreaSqm: '' })
+      setForm({ title: '', description: '', categoryId: '', durationHours: 2, pricePerSession: 1000, pricePerHour: 800, pricingType: 'session', minAreaSqm: '', maxAreaSqm: '' })
       loadServices()
     }
   }
@@ -81,6 +87,8 @@ export default function ProviderServicesPage() {
         categoryId: cat?.id || null,
         durationHours: service.duration_hours,
         pricePerSession: service.price_per_session,
+        pricingType: service.pricing_type || 'session',
+        pricePerHour: service.price_per_hour || null,
         isActive: !service.is_active,
       }),
     })
@@ -96,6 +104,8 @@ export default function ProviderServicesPage() {
       categoryId: cat?.id || '',
       durationHours: service.duration_hours,
       pricePerSession: service.price_per_session,
+      pricingType: (service.pricing_type as 'session' | 'hourly') || 'session',
+      pricePerHour: service.price_per_hour || 800,
       minAreaSqm: '',
       maxAreaSqm: '',
     })
@@ -158,6 +168,35 @@ export default function ProviderServicesPage() {
                 </select>
               </div>
               <div className="grid grid-cols-2 gap-3">
+                {/* Pricing Type Toggle */}
+                <div className="col-span-2">
+                  <label className="block text-sm text-[#6B7280] mb-1.5">計費方式</label>
+                  <div className="flex rounded-xl border border-[#E8EDE6] overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, pricingType: 'session' })}
+                      className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                        form.pricingType === 'session'
+                          ? 'bg-[#8FAD82] text-white'
+                          : 'bg-white text-[#6B7280] hover:bg-[#F8F9F6]'
+                      }`}
+                    >
+                      按次計費
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setForm({ ...form, pricingType: 'hourly' })}
+                      className={`flex-1 py-2.5 text-sm font-medium transition-colors ${
+                        form.pricingType === 'hourly'
+                          ? 'bg-[#8FAD82] text-white'
+                          : 'bg-white text-[#6B7280] hover:bg-[#F8F9F6]'
+                      }`}
+                    >
+                      按小時計費
+                    </button>
+                  </div>
+                </div>
+                {/* Duration */}
                 <div>
                   <label className="block text-sm text-[#6B7280] mb-1.5">服務時數 *</label>
                   <input
@@ -168,13 +207,19 @@ export default function ProviderServicesPage() {
                     className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDE6] focus:outline-none focus:ring-2 focus:ring-[#8FAD82] text-[#1A1A1A] bg-white"
                   />
                 </div>
+                {/* Price Field */}
                 <div>
-                  <label className="block text-sm text-[#6B7280] mb-1.5">收費（NT$）*</label>
+                  <label className="block text-sm text-[#6B7280] mb-1.5">
+                    {form.pricingType === 'hourly' ? '時薪（NT$/hr）*' : '收費（NT$）*'}
+                  </label>
                   <input
                     type="number"
-                    value={form.pricePerSession}
-                    onChange={(e) => setForm({ ...form, pricePerSession: parseInt(e.target.value) })}
-                    min="500" step="100" required
+                    value={form.pricingType === 'hourly' ? form.pricePerHour : form.pricePerSession}
+                    onChange={(e) => form.pricingType === 'hourly'
+                      ? setForm({ ...form, pricePerHour: parseInt(e.target.value) })
+                      : setForm({ ...form, pricePerSession: parseInt(e.target.value) })
+                    }
+                    min="100" step="50" required
                     className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDE6] focus:outline-none focus:ring-2 focus:ring-[#8FAD82] text-[#1A1A1A] bg-white"
                   />
                 </div>
@@ -223,7 +268,13 @@ export default function ProviderServicesPage() {
                 </div>
                 <div className="text-right flex-shrink-0">
                   <p className="text-lg font-bold text-[#8FAD82]">
-                    NT${service.price_per_session.toLocaleString('zh-TW')}
+                    NT${(service.pricing_type === 'hourly'
+                      ? (service.price_per_hour || 0)
+                      : service.price_per_session
+                    ).toLocaleString('zh-TW')}
+                    <span className="text-xs font-normal text-[#9CA3AF] ml-1">
+                      {service.pricing_type === 'hourly' ? '/hr' : '/次'}
+                    </span>
                   </p>
                   <div className="flex gap-2 mt-2">
                     <button
