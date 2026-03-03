@@ -34,6 +34,7 @@ export default async function ProviderLayout({ children }: { children: React.Rea
     { href: '/provider/availability', label: '可接單時段', icon: '📅' },
     { href: '/provider/earnings', label: '收入撥款', icon: '💰' },
     { href: '/provider/documents', label: '驗證文件', icon: '📄' },
+    { href: '/provider/verify', label: '驗證中心', icon: '✅' },
   ]
 
   return (

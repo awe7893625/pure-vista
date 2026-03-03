@@ -39,6 +39,9 @@ interface CleanerRow {
   average_rating: number
   total_reviews: number
   total_bookings: number
+  phone_verified: boolean
+  bank_verified: boolean
+  criminal_check_verified: boolean
   services: ServiceRow[]
   reviews: ReviewRow[]
 }
@@ -113,6 +116,26 @@ export default async function CleanerPage({
           <p className="mt-6 text-[#6B7280] leading-relaxed border-t border-[#E8EDE6] pt-6">
             {cleaner.bio}
           </p>
+        )}
+        {/* Verification Badges */}
+        {(cleaner.phone_verified || cleaner.bank_verified || cleaner.criminal_check_verified) && (
+          <div className="mt-4 pt-4 border-t border-[#E8EDE6] flex flex-wrap gap-2">
+            {cleaner.phone_verified && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                📱 手機已驗證
+              </span>
+            )}
+            {cleaner.bank_verified && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-purple-50 text-purple-700 border border-purple-100">
+                🏦 銀行帳戶已設定
+              </span>
+            )}
+            {cleaner.criminal_check_verified && (
+              <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-green-50 text-green-700 border border-green-100">
+                ✅ 良民證認證
+              </span>
+            )}
+          </div>
         )}
       </div>
 
