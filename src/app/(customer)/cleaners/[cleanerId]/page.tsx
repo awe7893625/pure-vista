@@ -1,6 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import type { Metadata } from 'next'
 
 interface CategoryRow {
   name: string
@@ -62,6 +63,30 @@ async function getCleaner(id: string) {
   return data as unknown as CleanerRow | null
 }
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ cleanerId: string }>
+}): Promise<Metadata> {
+  const { cleanerId } = await params
+  const cleaner = await getCleaner(cleanerId)
+  if (!cleaner) return {}
+  const title = `${cleaner.display_name} — 澄境清潔 Pure Vista`
+  const description = cleaner.bio
+    ? `${cleaner.bio.slice(0, 120)}…`
+    : `${cleaner.display_name} 在${cleaner.city}提供專業清潔服務，評分 ${Number(cleaner.average_rating).toFixed(1)} 分，共 ${cleaner.total_reviews} 則評價。`
+  return {
+    title,
+    description,
+    openGraph: {
+      title,
+      description,
+      url: `https://pure-vista.vercel.app/cleaners/${cleanerId}`,
+      images: [{ url: '/og-image.png', width: 1200, height: 630 }],
+    },
+  }
+}
+
 export default async function CleanerPage({
   params,
   searchParams,
@@ -77,8 +102,53 @@ export default async function CleanerPage({
   const activeServices = cleaner.services?.filter((s) => s.is_active) || []
   const reviews = cleaner.reviews || []
 
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    name: cleaner.display_name,
+    description: cleaner.bio ?? undefined,
+    url: `https://pure-vista.vercel.app/cleaners/${cleanerId}`,
+    image: cleaner.avatar_url ?? undefined,
+    address: {
+      '@type': 'PostalAddress',
+      addressLocality: cleaner.city,
+      addressRegion: cleaner.district ?? undefined,
+      addressCountry: 'TW',
+    },
+    ...(cleaner.average_rating > 0 && {
+      aggregateRating: {
+        '@type': 'AggregateRating',
+        ratingValue: Number(cleaner.average_rating).toFixed(1),
+        reviewCount: cleaner.total_reviews,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    }),
+    hasOfferCatalog: {
+      '@type': 'OfferCatalog',
+      name: `${cleaner.display_name} 的清潔服務`,
+      itemListElement: activeServices.map((s) => ({
+        '@type': 'Offer',
+        name: s.title,
+        description: s.description ?? undefined,
+        price: s.pricing_type === 'hourly' ? s.price_per_hour : s.price_per_session,
+        priceCurrency: 'TWD',
+        priceSpecification: {
+          '@type': 'UnitPriceSpecification',
+          price: s.pricing_type === 'hourly' ? s.price_per_hour : s.price_per_session,
+          priceCurrency: 'TWD',
+          unitText: s.pricing_type === 'hourly' ? '小時' : '次',
+        },
+      })),
+    },
+  }
+
   return (
     <div className="max-w-4xl mx-auto px-4 py-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Back */}
       <Link
         href={sp.date ? `/cleaners?date=${sp.date}&startTime=${sp.startTime}` : '/cleaners'}
