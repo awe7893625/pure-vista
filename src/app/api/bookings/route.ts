@@ -33,6 +33,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '缺少必要欄位' }, { status: 400 })
   }
 
+  // SEC-3: Validate date/time formats to prevent NaN arithmetic and injection
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate)) {
+    return NextResponse.json({ error: '日期格式錯誤（需為 YYYY-MM-DD）' }, { status: 400 })
+  }
+  if (!/^\d{2}:\d{2}$/.test(scheduledStartTime)) {
+    return NextResponse.json({ error: '時間格式錯誤（需為 HH:MM）' }, { status: 400 })
+  }
+
   if (hoursBooked !== undefined && (hoursBooked <= 0 || hoursBooked > 24)) {
     return NextResponse.json({ error: '時數無效（1-24 小時）' }, { status: 400 })
   }

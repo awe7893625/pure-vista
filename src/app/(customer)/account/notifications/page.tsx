@@ -11,12 +11,16 @@ interface NotificationRow {
   created_at: string
 }
 
+// FE-4: aligned with NotificationType enum in database.ts
 const TYPE_ICON: Record<string, string> = {
+  booking_created: '📋',
   booking_confirmed: '✅',
   booking_cancelled: '❌',
-  booking_completed: '🎉',
-  payout_scheduled: '💰',
+  payment_received: '💳',
+  payout_sent: '💸',
   review_received: '⭐',
+  cleaner_approved: '🎉',
+  customer_confirmed: '🏁',
 }
 
 export default async function NotificationsPage() {

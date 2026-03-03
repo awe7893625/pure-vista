@@ -1,4 +1,4 @@
-const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://pure-vista-app.netlify.app'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://pure-vista.vercel.app'
 const FROM = '澄境清潔 <no-reply@somethings.cool>'
 const RESEND_KEY = process.env.RESEND_API_KEY
 

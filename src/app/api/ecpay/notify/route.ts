@@ -149,11 +149,23 @@ export async function POST(request: NextRequest) {
       }
     }
   } else {
-    // Payment failed
+    // DB-1: Payment failed — update BOTH payments AND booking status so slot is released
+    const now = new Date().toISOString()
     await supabase
       .from('payments')
       .update({ status: 'failed', raw_notify: params })
       .eq('booking_id', booking.id)
+    await supabase
+      .from('bookings')
+      .update({ status: 'cancelled', cancelled_at: now, cancellation_reason: '付款失敗' })
+      .eq('id', booking.id)
+    await supabase.from('booking_status_logs').insert({
+      booking_id: booking.id,
+      from_status: 'pending_payment',
+      to_status: 'cancelled',
+      notes: `ECPay payment failed: ${params.RtnMsg || 'unknown'}`,
+    })
+    console.log('ECPay notify: payment failed, booking cancelled:', MerchantTradeNo)
   }
 
   return new NextResponse('1|OK', { status: 200 })

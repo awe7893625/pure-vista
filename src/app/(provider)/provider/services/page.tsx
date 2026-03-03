@@ -11,6 +11,7 @@ interface Service {
   pricing_type?: string
   price_per_hour?: number | null
   is_active: boolean
+  category_id?: string | null   // DB-3: use directly instead of name-matching
   category?: { name: string; icon?: string }
 }
 
@@ -76,15 +77,14 @@ export default function ProviderServicesPage() {
   }
 
   async function toggleActive(service: Service) {
-    // Find the category id by matching category name
-    const cat = categories.find(c => c.name === service.category?.name)
+    // DB-3: use service.category_id directly (returned by API as part of *)
     await fetch(`/api/provider/services/${service.id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: service.title,
         description: service.description || null,
-        categoryId: cat?.id || null,
+        categoryId: service.category_id || null,
         durationHours: service.duration_hours,
         pricePerSession: service.price_per_session,
         pricingType: service.pricing_type || 'session',
@@ -96,12 +96,10 @@ export default function ProviderServicesPage() {
   }
 
   function startEdit(service: Service) {
-    // Find category id by name
-    const cat = categories.find(c => c.name === service.category?.name)
     setForm({
       title: service.title,
       description: service.description || '',
-      categoryId: cat?.id || '',
+      categoryId: service.category_id || '',
       durationHours: service.duration_hours,
       pricePerSession: service.price_per_session,
       pricingType: (service.pricing_type as 'session' | 'hourly') || 'session',

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import BackButton from './BackButton'
 
 export default function NotFound() {
   return (
@@ -16,6 +17,7 @@ export default function NotFound() {
           >
             回到首頁
           </Link>
+          <BackButton />
           <Link
             href="/cleaners"
             className="px-6 py-3 border border-[#E8EDE6] text-[#6B7280] rounded-xl text-sm font-medium hover:bg-white transition-colors"

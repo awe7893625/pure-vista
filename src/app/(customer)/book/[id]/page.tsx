@@ -46,6 +46,7 @@ export default function BookPage({ params, searchParams }: {
   const [hoursBooked, setHoursBooked] = useState(2)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [loadError, setLoadError] = useState(false)
   const router = useRouter()
 
   useEffect(() => {
@@ -57,13 +58,15 @@ export default function BookPage({ params, searchParams }: {
         .eq('id', cleanerId)
         .single()
       const data = rawData as unknown as CleanerRow | null
-      if (data) {
-        setCleaner(data as Cleaner)
-        const svc = serviceId
-          ? data.services?.find((s: Service) => s.id === serviceId)
-          : data.services?.[0]
-        if (svc) setSelectedService(svc as Service)
+      if (!data) {
+        setLoadError(true)
+        return
       }
+      setCleaner(data as Cleaner)
+      const svc = serviceId
+        ? data.services?.find((s: Service) => s.id === serviceId)
+        : data.services?.[0]
+      if (svc) setSelectedService(svc as Service)
       if (initDate) setSelectedDate(initDate)
       if (initTime) setSelectedTime(initTime)
     }
@@ -115,6 +118,19 @@ export default function BookPage({ params, searchParams }: {
     }
 
     router.push(`/book/${data.bookingId}/payment`)
+  }
+
+  if (loadError) {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-20 text-center">
+        <p className="text-4xl mb-4">😔</p>
+        <p className="text-[#1A1A1A] font-medium mb-2">找不到清潔師資料</p>
+        <p className="text-sm text-[#9CA3AF] mb-6">此清潔師不存在或已暫停服務</p>
+        <Link href="/cleaners" className="px-6 py-2.5 bg-[#8FAD82] text-white rounded-xl text-sm hover:bg-[#6B8F5E] transition-colors">
+          返回清潔師列表
+        </Link>
+      </div>
+    )
   }
 
   if (!cleaner) {

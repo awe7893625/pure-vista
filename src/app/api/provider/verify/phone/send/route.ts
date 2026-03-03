@@ -68,10 +68,15 @@ export async function POST(request: NextRequest) {
   await sb.from('profiles').update({ phone: cleanPhone }).eq('id', user.id)
 
   // TODO: send SMS via Twilio/other provider in production
-  // console.log(`[DEMO] OTP for ${cleanPhone}: ${otp}`)  // DO NOT log or return OTP in production
+  // In development, return OTP in response for testing convenience
+  const isDev = process.env.NODE_ENV === 'development'
+  if (isDev) {
+    console.log(`[DEV ONLY] OTP for ${cleanPhone}: ${otp}`)
+  }
 
   return NextResponse.json({
     success: true,
     message: '驗證碼已發送',
+    ...(isDev && { _demo_otp: otp }), // FE-3: only exposed in development
   })
 }

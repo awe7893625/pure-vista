@@ -50,6 +50,7 @@ export default function RequestsPage() {
   const [requests, setRequests] = useState<ServiceRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [accepting, setAccepting] = useState<string | null>(null)
+  const [acceptError, setAcceptError] = useState<string | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -70,13 +71,19 @@ export default function RequestsPage() {
     if (res.ok) {
       router.push(`/book/${data.bookingId}/payment`)
     } else {
-      alert(data.error || '操作失敗')
+      setAcceptError(data.error || '操作失敗，請稍後再試')
       setAccepting(null)
     }
   }
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-10">
+      {acceptError && (
+        <div className="mb-4 px-4 py-3 rounded-xl bg-red-50 text-red-700 text-sm flex items-center justify-between">
+          <span>{acceptError}</span>
+          <button onClick={() => setAcceptError(null)} className="text-red-400 hover:text-red-600 ml-3">✕</button>
+        </div>
+      )}
       <div className="flex items-center justify-between mb-8">
         <div>
           <h1 className="text-2xl font-semibold text-[#1A1A1A]">我的需求</h1>

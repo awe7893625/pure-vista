@@ -16,7 +16,8 @@ export default async function ProviderLayout({ children }: { children: React.Rea
   // Verify user has cleaner role
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile } = await (supabase as any).from('profiles').select('role').eq('id', user.id).single()
-  if (profile?.role === 'customer') redirect('/')
+  // SEC-1: allowlist — only 'cleaner' and 'admin' may access provider backend
+  if (!profile || !['cleaner', 'admin'].includes(profile.role)) redirect('/')
 
   const { data: rawCleaner } = await supabase
     .from('cleaners')

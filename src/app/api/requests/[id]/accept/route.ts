@@ -76,8 +76,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     .single()
 
   if (matchError || !matchedReq) {
-    // Rollback the bid claim
-    await sb.from('service_request_bids').update({ status: 'pending' }).eq('id', bidId)
+    // DB-4: Rollback the bid claim with error logging
+    const { error: rbError } = await sb.from('service_request_bids').update({ status: 'pending' }).eq('id', bidId)
+    if (rbError) console.error('DB-4: rollback bid claim failed', rbError)
     return NextResponse.json({ error: '需求已被其他操作佔用，請重新整理' }, { status: 409 })
   }
 
@@ -126,9 +127,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     .single()
 
   if (bookingError || !booking) {
-    // Rollback: reopen bid and request
-    await sb.from('service_request_bids').update({ status: 'pending' }).eq('id', bidId)
-    await sb.from('service_requests').update({ status: 'open', matched_cleaner_id: null, matched_at: null }).eq('id', id)
+    // DB-4: Rollback — reopen bid and request, log errors
+    const { error: rbBidError } = await sb.from('service_request_bids').update({ status: 'pending' }).eq('id', bidId)
+    if (rbBidError) console.error('DB-4: rollback bid status failed', rbBidError)
+    const { error: rbReqError } = await sb.from('service_requests').update({ status: 'open', matched_cleaner_id: null, matched_at: null }).eq('id', id)
+    if (rbReqError) console.error('DB-4: rollback service request failed', rbReqError)
     return NextResponse.json({ error: '建立訂單失敗' }, { status: 500 })
   }
 

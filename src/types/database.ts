@@ -16,7 +16,7 @@ export type BookingStatus =
   | 'cancelled'
   | 'disputed'
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded'
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'refund_pending'
 
 export type PayoutStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
@@ -32,6 +32,7 @@ export type NotificationType =
   | 'payout_sent'
   | 'review_received'
   | 'cleaner_approved'
+  | 'customer_confirmed'
 
 export type DayOfWeek = '0' | '1' | '2' | '3' | '4' | '5' | '6'
 
