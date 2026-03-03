@@ -58,6 +58,7 @@ export async function POST(request: NextRequest) {
     .update({
       phone_otp: otp,
       phone_otp_expires_at: expiresAt,
+      phone_otp_attempts: 0, // W1: reset attempt counter on new OTP send
     })
     .eq('profile_id', user.id)
 

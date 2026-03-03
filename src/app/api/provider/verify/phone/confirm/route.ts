@@ -17,24 +17,36 @@ export async function POST(request: NextRequest) {
 
   const { data: cleanerRow } = await sb
     .from('cleaners')
-    .select('id, phone_otp, phone_otp_expires_at')
+    .select('id, phone_otp, phone_otp_expires_at, phone_otp_attempts')
     .eq('profile_id', user.id)
     .single()
 
   if (!cleanerRow) return NextResponse.json({ error: '找不到清潔師帳號' }, { status: 404 })
   if (!cleanerRow.phone_otp) return NextResponse.json({ error: '尚未發送驗證碼' }, { status: 400 })
+
+  // W1: Lock after 5 failed attempts
+  if ((cleanerRow.phone_otp_attempts || 0) >= 5) {
+    return NextResponse.json({ error: '驗證碼已鎖定，請重新發送驗證碼' }, { status: 423 })
+  }
+
   if (new Date(cleanerRow.phone_otp_expires_at) < new Date()) {
     return NextResponse.json({ error: '驗證碼已過期，請重新發送' }, { status: 400 })
   }
   if (cleanerRow.phone_otp !== otp) {
-    return NextResponse.json({ error: '驗證碼錯誤' }, { status: 400 })
+    // Increment failed attempts counter
+    await sb.from('cleaners')
+      .update({ phone_otp_attempts: (cleanerRow.phone_otp_attempts || 0) + 1 })
+      .eq('profile_id', user.id)
+    const remaining = 4 - (cleanerRow.phone_otp_attempts || 0)
+    return NextResponse.json({ error: `驗證碼錯誤，還剩 ${remaining} 次機會` }, { status: 400 })
   }
 
-  // Mark phone as verified, clear OTP
+  // Mark phone as verified, clear OTP and reset attempts
   await sb.from('cleaners').update({
     phone_verified: true,
     phone_otp: null,
     phone_otp_expires_at: null,
+    phone_otp_attempts: 0,
   }).eq('profile_id', user.id)
 
   return NextResponse.json({ success: true, message: '手機號碼驗證成功' })

@@ -113,6 +113,8 @@ export default function VerifyPage() {
       setOtpSent(false)
     } else {
       setPhoneMsg({ type: 'error', text: data.error || '驗證失敗' })
+      // W1: If locked (423), reset OTP sent state so user can re-send
+      if (res.status === 423) setOtpSent(false)
     }
   }
 
@@ -127,8 +129,8 @@ export default function VerifyPage() {
     const data = await res.json()
     setBankLoading(false)
     if (res.ok) {
-      setCleaner(prev => prev ? { ...prev, bank_verified: true } : null)
-      setBankMsg({ type: 'success', text: '銀行帳戶資訊已儲存！' })
+      // W2: bank_verified set by admin, not auto. Just show pending message.
+      setBankMsg({ type: 'success', text: '銀行帳戶資訊已儲存，待管理員審核後啟用付款' })
     } else {
       setBankMsg({ type: 'error', text: data.error || '儲存失敗' })
     }

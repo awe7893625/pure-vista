@@ -6,6 +6,7 @@ interface CleanerRow {
   status: string; total_bookings: number; average_rating: number; total_reviews: number
   created_at: string; profile: { email: string; phone: string | null } | null
   services: { id: string }[] | null
+  bank_verified: boolean; bank_account: string | null; bank_code: string | null
 }
 
 export default async function AdminCleanersPage() {
@@ -16,6 +17,7 @@ export default async function AdminCleanersPage() {
     .select(`
       id, display_name, bio, city, district, status,
       total_bookings, average_rating, total_reviews, created_at,
+      bank_verified, bank_account, bank_code,
       profile:profiles(email, phone),
       services(id)
     `)
@@ -74,7 +76,12 @@ export default async function AdminCleanersPage() {
                   </div>
                 </div>
 
-                <AdminCleanerActions cleanerId={cleaner.id} currentStatus={cleaner.status} />
+                <AdminCleanerActions
+                  cleanerId={cleaner.id}
+                  currentStatus={cleaner.status}
+                  hasBankInfo={!!cleaner.bank_account}
+                  bankVerified={cleaner.bank_verified}
+                />
               </div>
             </div>
           )
