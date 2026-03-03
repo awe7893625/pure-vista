@@ -53,6 +53,24 @@ export default async function HomePage() {
 
   return (
     <main>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@type': 'LocalBusiness',
+            name: '澄境清潔 Pure Vista',
+            description: '台灣專業清潔服務媒合平台，連結有需求的家庭與通過審核的清潔師。',
+            url: 'https://pure-vista.vercel.app',
+            areaServed: {
+              '@type': 'Country',
+              name: '台灣',
+            },
+            serviceType: ['居家清潔', '辦公室清潔', '搬家打掃'],
+            priceRange: '$$',
+          }),
+        }}
+      />
       {/* Hero */}
       <section className="px-4 py-20 md:py-32 text-center max-w-4xl mx-auto">
         <p className="text-sm font-medium tracking-widest text-[#8FAD82] uppercase mb-4">
