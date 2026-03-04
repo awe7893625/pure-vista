@@ -72,8 +72,9 @@ function RegisterForm() {
         <div className="bg-white rounded-2xl border border-[#E8EDE6] p-8">
           <form onSubmit={handleRegister} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">姓名</label>
+              <label htmlFor="register-fullname" className="block text-sm font-medium text-[#1A1A1A] mb-1.5">姓名</label>
               <input
+                id="register-fullname"
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
                 placeholder="王小明"
@@ -82,8 +83,9 @@ function RegisterForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">Email</label>
+              <label htmlFor="register-email" className="block text-sm font-medium text-[#1A1A1A] mb-1.5">Email</label>
               <input
+                id="register-email"
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -93,8 +95,9 @@ function RegisterForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">手機號碼</label>
+              <label htmlFor="register-phone" className="block text-sm font-medium text-[#1A1A1A] mb-1.5">手機號碼</label>
               <input
+                id="register-phone"
                 type="tel"
                 value={form.phone}
                 onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -103,8 +106,9 @@ function RegisterForm() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-[#1A1A1A] mb-1.5">密碼</label>
+              <label htmlFor="register-password" className="block text-sm font-medium text-[#1A1A1A] mb-1.5">密碼</label>
               <input
+                id="register-password"
                 type="password"
                 value={form.password}
                 onChange={(e) => setForm({ ...form, password: e.target.value })}

@@ -245,8 +245,9 @@ export default function BookPage({ params, searchParams }: {
           <h2 className="font-medium text-[#1A1A1A] mb-4">服務地址</h2>
           <div className="space-y-4">
             <div>
-              <label className="block text-sm text-[#6B7280] mb-1.5">完整地址 *</label>
+              <label htmlFor="book-address" className="block text-sm font-medium text-[#4B5563] mb-1.5">完整地址 <span aria-hidden="true">*</span></label>
               <input
+                id="book-address"
                 type="text"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
@@ -256,8 +257,9 @@ export default function BookPage({ params, searchParams }: {
               />
             </div>
             <div>
-              <label className="block text-sm text-[#6B7280] mb-1.5">房屋坪數</label>
+              <label htmlFor="book-area" className="block text-sm font-medium text-[#4B5563] mb-1.5">房屋坪數</label>
               <input
+                id="book-area"
                 type="number"
                 value={areaSqm}
                 onChange={(e) => setAreaSqm(e.target.value)}
@@ -267,14 +269,17 @@ export default function BookPage({ params, searchParams }: {
               />
             </div>
             <div>
-              <label className="block text-sm text-[#6B7280] mb-1.5">備註說明</label>
+              <label htmlFor="book-notes" className="block text-sm font-medium text-[#4B5563] mb-1.5">備註說明</label>
               <textarea
+                id="book-notes"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="如有特殊需求或注意事項，請在此說明"
                 rows={3}
+                maxLength={500}
                 className="w-full px-4 py-2.5 rounded-xl border border-[#E8EDE6] focus:outline-none focus:ring-2 focus:ring-[#8FAD82] focus:border-transparent text-[#1A1A1A] placeholder-[#9CA3AF] bg-white resize-none"
               />
+              <p className="text-xs text-[#9CA3AF] mt-1 text-right">{notes.length}/500</p>
             </div>
           </div>
         </div>

@@ -41,6 +41,25 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: '時間格式錯誤（需為 HH:MM）' }, { status: 400 })
   }
 
+  // Validate scheduledDate is today or in the future
+  const todayStr = new Date().toISOString().split('T')[0]
+  if (scheduledDate < todayStr) {
+    return NextResponse.json({ error: '預約日期不可早於今天' }, { status: 400 })
+  }
+
+  // Validate areaSqm is a positive number if provided
+  if (areaSqm !== undefined && areaSqm !== null) {
+    const area = Number(areaSqm)
+    if (!Number.isFinite(area) || area <= 0 || area > 10000) {
+      return NextResponse.json({ error: '坪數必須為正整數（1–10000）' }, { status: 400 })
+    }
+  }
+
+  // Validate notes length
+  if (notes !== undefined && notes !== null && String(notes).length > 500) {
+    return NextResponse.json({ error: '備註說明不可超過 500 字' }, { status: 400 })
+  }
+
   if (hoursBooked !== undefined && (hoursBooked <= 0 || hoursBooked > 24)) {
     return NextResponse.json({ error: '時數無效（1-24 小時）' }, { status: 400 })
   }

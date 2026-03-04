@@ -1,12 +1,15 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
+const PAGE_SIZE = 12
+
 interface SearchParams {
   category?: string
   q?: string
   district?: string
   date?: string
   startTime?: string
+  page?: string
 }
 
 interface CategoryRow {
@@ -37,7 +40,7 @@ interface CleanerRow {
   services: CleanerServiceRow[]
 }
 
-async function searchCleaners(params: SearchParams) {
+async function searchCleaners(params: SearchParams): Promise<{ results: CleanerRow[]; total: number }> {
   // Use supabase directly for SSR
   const supabase = await createClient()
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -87,7 +90,10 @@ async function searchCleaners(params: SearchParams) {
     results = results.filter((c) => availableIds.has(c.id))
   }
 
-  return results
+  const total = results.length
+  const page = Math.max(1, parseInt(params.page ?? '1', 10) || 1)
+  const start = (page - 1) * PAGE_SIZE
+  return { results: results.slice(start, start + PAGE_SIZE), total }
 }
 
 async function getCategories() {
@@ -102,12 +108,26 @@ export default async function CleanersPage({
   searchParams: Promise<SearchParams>
 }) {
   const params = await searchParams
-  const [cleaners, categories] = await Promise.all([
+  const currentPage = Math.max(1, parseInt(params.page ?? '1', 10) || 1)
+  const [{ results: cleaners, total }, categories] = await Promise.all([
     searchCleaners(params),
     getCategories(),
   ])
+  const totalPages = Math.ceil(total / PAGE_SIZE)
 
   const hasDateFilter = !!(params.date && params.startTime)
+
+  function buildPageHref(page: number) {
+    const qs = new URLSearchParams()
+    if (params.category) qs.set('category', params.category)
+    if (params.q) qs.set('q', params.q)
+    if (params.district) qs.set('district', params.district)
+    if (params.date) qs.set('date', params.date)
+    if (params.startTime) qs.set('startTime', params.startTime)
+    if (page > 1) qs.set('page', String(page))
+    const str = qs.toString()
+    return `/cleaners${str ? '?' + str : ''}`
+  }
 
   return (
     <div className="max-w-6xl mx-auto px-4 py-10">
@@ -225,68 +245,120 @@ export default async function CleanersPage({
           <p className="text-sm">請嘗試其他搜尋條件</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {cleaners.map((cleaner) => {
-            const services = cleaner.services || []
-            const minPrice = services.reduce((min, s) => {
-              const price = s.pricing_type === 'hourly' ? (s.price_per_hour || 0) : s.price_per_session
-              return Math.min(min, price)
-            }, Infinity)
-            const hasHourly = services.some(s => s.pricing_type === 'hourly')
-            const catNames = [...new Set(
-              services.map((s) => s.category?.name).filter((n): n is string => Boolean(n))
-            )]
-            const cleanerHref = hasDateFilter
-              ? `/cleaners/${cleaner.id}?date=${params.date}&startTime=${params.startTime}`
-              : `/cleaners/${cleaner.id}`
+        <>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {cleaners.map((cleaner) => {
+              const services = cleaner.services || []
+              const minPrice = services.reduce((min, s) => {
+                const price = s.pricing_type === 'hourly' ? (s.price_per_hour || 0) : s.price_per_session
+                return Math.min(min, price)
+              }, Infinity)
+              const hasHourly = services.some(s => s.pricing_type === 'hourly')
+              const catNames = [...new Set(
+                services.map((s) => s.category?.name).filter((n): n is string => Boolean(n))
+              )]
+              const cleanerHref = hasDateFilter
+                ? `/cleaners/${cleaner.id}?date=${params.date}&startTime=${params.startTime}`
+                : `/cleaners/${cleaner.id}`
 
-            return (
-              <Link key={cleaner.id} href={cleanerHref}>
-                <div className="bg-white rounded-2xl border border-[#E8EDE6] hover:shadow-md hover:border-[#8FAD82]/40 transition-all p-6 h-full">
-                  <div className="flex items-center gap-4 mb-4">
-                    <div className="w-14 h-14 rounded-full bg-[#8FAD82]/10 flex items-center justify-center overflow-hidden flex-shrink-0">
-                      {cleaner.avatar_url ? (
-                        <img src={cleaner.avatar_url} alt={cleaner.display_name} className="w-full h-full object-cover" />
-                      ) : (
-                        <span className="text-[#8FAD82] text-xl font-semibold">{cleaner.display_name[0]}</span>
-                      )}
+              return (
+                <Link key={cleaner.id} href={cleanerHref}>
+                  <div className="bg-white rounded-2xl border border-[#E8EDE6] hover:shadow-md hover:border-[#8FAD82]/40 transition-all p-6 h-full">
+                    <div className="flex items-center gap-4 mb-4">
+                      <div className="w-14 h-14 rounded-full bg-[#8FAD82]/10 flex items-center justify-center overflow-hidden flex-shrink-0">
+                        {cleaner.avatar_url ? (
+                          <img src={cleaner.avatar_url} alt={cleaner.display_name} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-[#8FAD82] text-xl font-semibold">{cleaner.display_name[0]}</span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-[#1A1A1A] truncate">{cleaner.display_name}</h3>
+                        <p className="text-sm text-[#9CA3AF]">{cleaner.city} {cleaner.district}</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-[#1A1A1A] truncate">{cleaner.display_name}</h3>
-                      <p className="text-sm text-[#9CA3AF]">{cleaner.city} {cleaner.district}</p>
-                    </div>
-                  </div>
-                  {catNames.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 mb-3">
-                      {catNames.slice(0, 3).map((cat) => (
-                        <span key={cat} className="px-2 py-0.5 rounded-full text-xs bg-[#8FAD82]/10 text-[#6B8F5E]">{cat}</span>
-                      ))}
-                    </div>
-                  )}
-                  {cleaner.bio && (
-                    <p className="text-sm text-[#6B7280] mb-4 line-clamp-2">{cleaner.bio}</p>
-                  )}
-                  <div className="flex items-center justify-between mt-auto pt-2">
-                    <div className="flex items-center gap-1">
-                      <span className="text-amber-400">★</span>
-                      <span className="text-sm font-medium text-[#1A1A1A]">
-                        {cleaner.average_rating > 0 ? Number(cleaner.average_rating).toFixed(1) : '新'}
-                      </span>
-                      {cleaner.total_reviews > 0 && (
-                        <span className="text-xs text-[#9CA3AF]">({cleaner.total_reviews})</span>
-                      )}
-                    </div>
-                    {minPrice !== Infinity && (
-                      <span className="text-sm font-semibold text-[#8FAD82]">
-                        NT${minPrice.toLocaleString('zh-TW')} {hasHourly ? '/hr 起' : '起'}
-                      </span>
+                    {catNames.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 mb-3">
+                        {catNames.slice(0, 3).map((cat) => (
+                          <span key={cat} className="px-2 py-0.5 rounded-full text-xs bg-[#8FAD82]/10 text-[#6B8F5E]">{cat}</span>
+                        ))}
+                      </div>
                     )}
+                    {cleaner.bio && (
+                      <p className="text-sm text-[#6B7280] mb-4 line-clamp-2">{cleaner.bio}</p>
+                    )}
+                    <div className="flex items-center justify-between mt-auto pt-2">
+                      <div className="flex items-center gap-1">
+                        <span className="text-amber-400">★</span>
+                        <span className="text-sm font-medium text-[#1A1A1A]">
+                          {cleaner.average_rating > 0 ? Number(cleaner.average_rating).toFixed(1) : '新'}
+                        </span>
+                        {cleaner.total_reviews > 0 && (
+                          <span className="text-xs text-[#9CA3AF]">({cleaner.total_reviews})</span>
+                        )}
+                      </div>
+                      {minPrice !== Infinity && (
+                        <span className="text-sm font-semibold text-[#8FAD82]">
+                          NT${minPrice.toLocaleString('zh-TW')} {hasHourly ? '/hr 起' : '起'}
+                        </span>
+                      )}
+                    </div>
                   </div>
-                </div>
-              </Link>
-            )
-          })}
-        </div>
+                </Link>
+              )
+            })}
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-10">
+              {currentPage > 1 && (
+                <Link
+                  href={buildPageHref(currentPage - 1)}
+                  className="min-h-[44px] px-4 flex items-center rounded-xl border border-[#E8EDE6] text-sm text-[#6B7280] hover:bg-[#F8F9F6] transition-colors"
+                >
+                  ← 上一頁
+                </Link>
+              )}
+              {Array.from({ length: totalPages }, (_, i) => i + 1)
+                .filter((p) => p === 1 || p === totalPages || Math.abs(p - currentPage) <= 2)
+                .reduce<(number | 'ellipsis')[]>((acc, p, idx, arr) => {
+                  if (idx > 0 && p - (arr[idx - 1] as number) > 1) acc.push('ellipsis')
+                  acc.push(p)
+                  return acc
+                }, [])
+                .map((item, idx) =>
+                  item === 'ellipsis' ? (
+                    <span key={`ellipsis-${idx}`} className="px-2 text-[#9CA3AF] text-sm">…</span>
+                  ) : (
+                    <Link
+                      key={item}
+                      href={buildPageHref(item)}
+                      className={`min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-sm font-medium transition-colors ${
+                        item === currentPage
+                          ? 'bg-[#8FAD82] text-white'
+                          : 'border border-[#E8EDE6] text-[#6B7280] hover:bg-[#F8F9F6]'
+                      }`}
+                    >
+                      {item}
+                    </Link>
+                  )
+                )}
+              {currentPage < totalPages && (
+                <Link
+                  href={buildPageHref(currentPage + 1)}
+                  className="min-h-[44px] px-4 flex items-center rounded-xl border border-[#E8EDE6] text-sm text-[#6B7280] hover:bg-[#F8F9F6] transition-colors"
+                >
+                  下一頁 →
+                </Link>
+              )}
+            </div>
+          )}
+
+          <p className="text-center text-xs text-[#9CA3AF] mt-3">
+            共 {total} 位清潔師，第 {currentPage} / {totalPages} 頁
+          </p>
+        </>
       )}
     </div>
   )

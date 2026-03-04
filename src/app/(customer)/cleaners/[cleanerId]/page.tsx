@@ -1,5 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import Link from 'next/link'
 import type { Metadata } from 'next'
 
@@ -47,20 +47,25 @@ interface CleanerRow {
   reviews: ReviewRow[]
 }
 
-async function getCleaner(id: string) {
-  const supabase = await createClient()
-  const { data } = await supabase
-    .from('cleaners')
-    .select(`
-      *,
-      profile:profiles(email),
-      services(*, category:categories(name, icon)),
-      reviews(rating, comment, created_at, customer:profiles(full_name))
-    `)
-    .eq('id', id)
-    .eq('status', 'approved')
-    .single()
-  return data as unknown as CleanerRow | null
+async function getCleaner(id: string): Promise<CleanerRow | null> {
+  try {
+    const supabase = await createClient()
+    const { data, error } = await supabase
+      .from('cleaners')
+      .select(`
+        *,
+        profile:profiles(email),
+        services(*, category:categories(name, icon)),
+        reviews(rating, comment, created_at, customer:profiles(full_name))
+      `)
+      .eq('id', id)
+      .eq('status', 'approved')
+      .single()
+    if (error) return null
+    return data as unknown as CleanerRow | null
+  } catch {
+    return null
+  }
 }
 
 export async function generateMetadata({
@@ -70,7 +75,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { cleanerId } = await params
   const cleaner = await getCleaner(cleanerId)
-  if (!cleaner) return {}
+  if (!cleaner) return { title: '澄境清潔 Pure Vista' }
   const title = `${cleaner.display_name} — 澄境清潔 Pure Vista`
   const description = cleaner.bio
     ? `${cleaner.bio.slice(0, 120)}…`
@@ -97,7 +102,10 @@ export default async function CleanerPage({
   const { cleanerId } = await params
   const sp = await searchParams
   const cleaner = await getCleaner(cleanerId)
-  if (!cleaner) notFound()
+  if (!cleaner) {
+    // Redirect back to cleaners list if cleaner data fetch fails or cleaner not found
+    redirect('/cleaners')
+  }
 
   const activeServices = cleaner.services?.filter((s) => s.is_active) || []
   const reviews = cleaner.reviews || []

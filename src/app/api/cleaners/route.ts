@@ -29,6 +29,8 @@ export async function GET(request: NextRequest) {
   const q = searchParams.get('q')
   const date = searchParams.get('date')
   const startTime = searchParams.get('startTime')
+  const page = Math.max(1, parseInt(searchParams.get('page') ?? '1', 10) || 1)
+  const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') ?? '12', 10) || 12))
 
   const supabase = await createClient()
 
@@ -94,5 +96,15 @@ export async function GET(request: NextRequest) {
     results = results.filter((c) => availableCleanerIds.has(c.id))
   }
 
-  return NextResponse.json(results)
+  const total = results.length
+  const start = (page - 1) * limit
+  const paginatedResults = results.slice(start, start + limit)
+
+  return NextResponse.json({
+    data: paginatedResults,
+    total,
+    page,
+    limit,
+    totalPages: Math.ceil(total / limit),
+  })
 }

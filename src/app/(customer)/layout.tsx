@@ -44,7 +44,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
             {user ? (
               <>
                 {/* Notification Bell */}
-                <Link href="/account/notifications" className="relative p-2 text-[#6B7280] hover:text-[#1A1A1A] transition-colors">
+                <Link href="/account/notifications" aria-label={`通知${unreadCount > 0 ? `（${unreadCount} 則未讀）` : ''}`} className="relative p-2 text-[#6B7280] hover:text-[#1A1A1A] transition-colors">
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
                   </svg>

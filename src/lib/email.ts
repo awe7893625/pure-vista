@@ -2,6 +2,15 @@ const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://pure-vista.vercel.ap
 const FROM = '澄境清潔 <no-reply@somethings.cool>'
 const RESEND_KEY = process.env.RESEND_API_KEY
 
+function escapeHtml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
+}
+
 // Brand tokens
 const COLOR = {
   primary: '#8FAD82',
@@ -103,17 +112,17 @@ export async function sendNewBookingToCleanerEmail(
   } = params
 
   const htmlBody = `
-    <p style="margin:0 0 8px;font-size:16px;color:${COLOR.muted};">親愛的 ${cleanerName}，</p>
+    <p style="margin:0 0 8px;font-size:16px;color:${COLOR.muted};">親愛的 ${escapeHtml(cleanerName)}，</p>
     <h2 style="margin:0 0 24px;font-size:22px;font-weight:700;color:${COLOR.text};">您有一筆新預約！</h2>
     <p style="margin:0 0 20px;font-size:14px;color:${COLOR.muted};">以下是預約詳情，請至後台確認接單：</p>
 
     <div style="background:${COLOR.bg};border-radius:8px;padding:20px 24px;margin-bottom:28px;">
       ${infoTable([
-        { label: '客戶姓名', value: customerName },
-        { label: '服務項目', value: serviceTitle },
-        { label: '預約日期', value: scheduledDate },
-        { label: '開始時間', value: scheduledStartTime },
-        { label: '服務地址', value: address },
+        { label: '客戶姓名', value: escapeHtml(customerName) },
+        { label: '服務項目', value: escapeHtml(serviceTitle) },
+        { label: '預約日期', value: escapeHtml(scheduledDate) },
+        { label: '開始時間', value: escapeHtml(scheduledStartTime) },
+        { label: '服務地址', value: escapeHtml(address) },
         { label: '服務費用', value: `NT$ ${totalAmount.toLocaleString()}` },
       ])}
     </div>
@@ -154,18 +163,18 @@ export async function sendBookingConfirmedToCustomerEmail(
   } = params
 
   const htmlBody = `
-    <p style="margin:0 0 8px;font-size:16px;color:${COLOR.muted};">親愛的 ${customerName}，</p>
+    <p style="margin:0 0 8px;font-size:16px;color:${COLOR.muted};">親愛的 ${escapeHtml(customerName)}，</p>
     <h2 style="margin:0 0 24px;font-size:22px;font-weight:700;color:${COLOR.text};">您的預約已確認！</h2>
     <p style="margin:0 0 20px;font-size:14px;color:${COLOR.muted};">清潔師已接受您的預約，以下是完整資訊：</p>
 
     <div style="background:${COLOR.bg};border-radius:8px;padding:20px 24px;margin-bottom:20px;">
       ${infoTable([
-        { label: '清潔師姓名', value: cleanerName },
-        { label: '清潔師電話', value: cleanerPhone },
-        { label: '服務項目', value: serviceTitle },
-        { label: '預約日期', value: scheduledDate },
-        { label: '開始時間', value: scheduledStartTime },
-        { label: '服務地址', value: address },
+        { label: '清潔師姓名', value: escapeHtml(cleanerName) },
+        { label: '清潔師電話', value: escapeHtml(cleanerPhone) },
+        { label: '服務項目', value: escapeHtml(serviceTitle) },
+        { label: '預約日期', value: escapeHtml(scheduledDate) },
+        { label: '開始時間', value: escapeHtml(scheduledStartTime) },
+        { label: '服務地址', value: escapeHtml(address) },
         { label: '服務費用', value: `NT$ ${totalAmount.toLocaleString()}` },
       ])}
     </div>
