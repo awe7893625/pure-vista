@@ -38,3 +38,15 @@
 ## Booking 狀態機
 pending_payment -> paid -> confirmed -> in_progress -> completed -> customer_confirmed
                                                                -> cancelled / disputed
+
+## 驗證指令
+
+改完程式碼後依序執行,全綠才算完成:
+
+```bash
+npx tsc --noEmit    # 型別檢查(最快,先跑)
+npm run build       # next build,確認可建置
+```
+
+- 本 repo 目前沒有 test runner 與 lint 工具;若新增 vitest/eslint 後請更新本區塊。
+- 本地驗證:`npm run dev` 手動確認頁面。
