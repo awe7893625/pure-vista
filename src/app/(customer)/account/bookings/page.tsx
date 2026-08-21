@@ -44,6 +44,7 @@ export default async function BookingsPage() {
     .select('*, service:services(title), cleaner:cleaners(display_name, avatar_url)')
     .eq('customer_id', user.id)
     .order('created_at', { ascending: false })
+    .limit(20)  // UX-3: prevent unbounded data load
 
   const bookings = rawBookings as unknown as BookingRow[] | null
 

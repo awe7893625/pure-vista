@@ -17,7 +17,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   if (!cleanerId) return NextResponse.json({ error: 'Not a cleaner' }, { status: 403 })
 
   const body = await request.json()
-  const { title, description, categoryId, durationHours, pricePerSession, minAreaSqm, maxAreaSqm, serviceArea, isActive } = body
+  const { title, description, categoryId, durationHours, pricePerSession, pricePerHour, pricingType, minAreaSqm, maxAreaSqm, serviceArea, isActive } = body
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sb = supabase as any
@@ -26,6 +26,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     .update({
       title, description, category_id: categoryId,
       duration_hours: durationHours, price_per_session: pricePerSession,
+      pricing_type: pricingType, price_per_hour: pricePerHour,
       min_area_sqm: minAreaSqm, max_area_sqm: maxAreaSqm,
       service_area: serviceArea, is_active: isActive,
     })

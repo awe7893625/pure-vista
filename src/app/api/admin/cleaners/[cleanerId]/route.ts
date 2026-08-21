@@ -23,10 +23,21 @@ export async function PATCH(
   const user = await requireAdmin(supabase)
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 })
 
-  const { status } = await request.json()
+  const body = await request.json()
+  const { status, bank_verified } = body
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const sb = supabase as any
+
+  // Support toggling bank_verified independently of status
+  if (bank_verified !== undefined) {
+    const { error } = await sb
+      .from('cleaners')
+      .update({ bank_verified })
+      .eq('id', cleanerId)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+    return NextResponse.json({ success: true })
+  }
 
   const updateData: Record<string, unknown> = { status }
   if (status === 'approved') updateData.approved_at = new Date().toISOString()

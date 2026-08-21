@@ -116,8 +116,9 @@ export default function AvailabilityPage() {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const sb = supabase as any
 
-    // Delete existing rules
-    await sb.from('availability_rules').delete().eq('cleaner_id', cleanerId)
+    // DB-2: check delete error before inserting to prevent data loss on partial failure
+    const { error: deleteError } = await sb.from('availability_rules').delete().eq('cleaner_id', cleanerId)
+    if (deleteError) { setError('儲存失敗：' + deleteError.message); setSaving(false); return }
 
     // Insert new rules
     if (rules.length > 0) {

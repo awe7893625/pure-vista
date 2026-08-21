@@ -16,7 +16,8 @@ export default async function ProviderLayout({ children }: { children: React.Rea
   // Verify user has cleaner role
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: profile } = await (supabase as any).from('profiles').select('role').eq('id', user.id).single()
-  if (profile?.role === 'customer') redirect('/')
+  // SEC-1: allowlist — only 'cleaner' and 'admin' may access provider backend
+  if (!profile || !['cleaner', 'admin'].includes(profile.role)) redirect('/')
 
   const { data: rawCleaner } = await supabase
     .from('cleaners')
@@ -29,10 +30,12 @@ export default async function ProviderLayout({ children }: { children: React.Rea
   const navItems = [
     { href: '/provider/dashboard', label: '儀表板', icon: '📊' },
     { href: '/provider/bookings', label: '訂單管理', icon: '📋' },
+    { href: '/provider/requests', label: '客戶需求', icon: '📬' },
     { href: '/provider/services', label: '服務項目', icon: '✨' },
     { href: '/provider/availability', label: '可接單時段', icon: '📅' },
     { href: '/provider/earnings', label: '收入撥款', icon: '💰' },
     { href: '/provider/documents', label: '驗證文件', icon: '📄' },
+    { href: '/provider/verify', label: '驗證中心', icon: '✅' },
   ]
 
   return (

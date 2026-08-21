@@ -16,7 +16,7 @@ export type BookingStatus =
   | 'cancelled'
   | 'disputed'
 
-export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded'
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded' | 'refund_pending'
 
 export type PayoutStatus = 'pending' | 'processing' | 'completed' | 'failed'
 
@@ -32,6 +32,7 @@ export type NotificationType =
   | 'payout_sent'
   | 'review_received'
   | 'cleaner_approved'
+  | 'customer_confirmed'
 
 export type DayOfWeek = '0' | '1' | '2' | '3' | '4' | '5' | '6'
 
@@ -91,6 +92,8 @@ export interface Service {
   description: string | null
   duration_hours: number
   price_per_session: number
+  pricing_type: 'session' | 'hourly'
+  price_per_hour: number | null
   min_area_sqm: number | null
   max_area_sqm: number | null
   service_area: string[] | null
@@ -123,7 +126,7 @@ export interface Booking {
   booking_number: string
   customer_id: string
   cleaner_id: string
-  service_id: string
+  service_id: string | null
   status: BookingStatus
   // Schedule
   scheduled_date: string       // ISO date 'YYYY-MM-DD'
@@ -219,6 +222,41 @@ export interface Notification {
   body: string | null
   data: Record<string, unknown> | null
   is_read: boolean
+  created_at: string
+}
+
+export type ServiceRequestStatus = 'open' | 'matched' | 'cancelled' | 'expired'
+export type ServiceRequestBidStatus = 'pending' | 'accepted' | 'rejected' | 'withdrawn'
+
+export interface ServiceRequest {
+  id: string
+  customer_id: string
+  title: string
+  description: string | null
+  category_id: string | null
+  preferred_date: string | null
+  preferred_start_time: string | null
+  hours_needed: number
+  location: string
+  district: string | null
+  area_sqm: number | null
+  budget_max: number | null
+  status: ServiceRequestStatus
+  matched_cleaner_id: string | null
+  matched_at: string | null
+  expires_at: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ServiceRequestBid {
+  id: string
+  request_id: string
+  cleaner_id: string
+  message: string | null
+  proposed_price: number
+  proposed_hours: number | null
+  status: ServiceRequestBidStatus
   created_at: string
 }
 
@@ -367,6 +405,26 @@ export type Database = {
           updated_at?: string
         }
         Update: Partial<PlatformSetting>
+        Relationships: []
+      }
+      service_requests: {
+        Row: ServiceRequest
+        Insert: Omit<ServiceRequest, 'id' | 'created_at' | 'updated_at' | 'expires_at'> & {
+          id?: string
+          created_at?: string
+          updated_at?: string
+          expires_at?: string
+        }
+        Update: Partial<Omit<ServiceRequest, 'id'>>
+        Relationships: []
+      }
+      service_request_bids: {
+        Row: ServiceRequestBid
+        Insert: Omit<ServiceRequestBid, 'id' | 'created_at'> & {
+          id?: string
+          created_at?: string
+        }
+        Update: Partial<Omit<ServiceRequestBid, 'id'>>
         Relationships: []
       }
     }

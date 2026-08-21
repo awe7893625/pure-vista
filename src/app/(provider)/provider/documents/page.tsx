@@ -4,16 +4,15 @@ import { createClient } from '@/lib/supabase/client'
 
 interface Document {
   id: string
-  document_type: string
+  doc_type: string
   file_url: string
   status: string
   created_at: string
 }
 
 const DOC_TYPES: { value: string; label: string; desc: string }[] = [
-  { value: 'id_card', label: '身分證', desc: '正反面照片' },
-  { value: 'background_check', label: '良民證', desc: '警察刑事紀錄證明書' },
-  { value: 'insurance', label: '保險單', desc: '意外保險或責任保險' },
+  { value: 'criminal_check', label: '良民證', desc: '警察刑事紀錄證明書' },
+  { value: 'certificate',    label: '執照/證書', desc: '清潔相關證照或培訓證書' },
 ]
 
 const STATUS_MAP: Record<string, { label: string; color: string }> = {
@@ -78,7 +77,7 @@ export default function DocumentsPage() {
     // Insert document record
     const { error: dbError } = await sb.from('cleaner_documents').insert({
       cleaner_id: cleanerId,
-      document_type: docType,
+      doc_type: docType,
       file_url: publicUrl,
       status: 'pending',
     })
@@ -116,7 +115,7 @@ export default function DocumentsPage() {
       {cleanerId && (
         <div className="space-y-4">
           {DOC_TYPES.map(({ value, label, desc }) => {
-            const existing = documents.filter(d => d.document_type === value)
+            const existing = documents.filter(d => d.doc_type === value)
             const latest = existing[0]
             const status = latest ? STATUS_MAP[latest.status] : null
 

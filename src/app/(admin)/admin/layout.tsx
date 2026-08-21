@@ -22,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/bookings', label: '訂單管理', icon: '📋' },
     { href: '/admin/payouts', label: '撥款管理', icon: '💰' },
     { href: '/admin/reviews', label: '評價管理', icon: '⭐' },
+    { href: '/admin/documents', label: '文件審核', icon: '📄' },
     { href: '/admin/settings', label: '平台設定', icon: '⚙️' },
   ]
 

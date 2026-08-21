@@ -1,25 +1,42 @@
 import { createClient } from '@/lib/supabase/server'
 import AdminCleanerActions from './AdminCleanerActions'
+import Link from 'next/link'
 
 interface CleanerRow {
   id: string; display_name: string; bio: string | null; city: string; district: string | null
   status: string; total_bookings: number; average_rating: number; total_reviews: number
   created_at: string; profile: { email: string; phone: string | null } | null
   services: { id: string }[] | null
+  bank_verified: boolean; bank_account: string | null; bank_code: string | null
 }
 
-export default async function AdminCleanersPage() {
+const VALID_STATUSES = ['pending', 'approved', 'suspended'] as const
+type ValidStatus = typeof VALID_STATUSES[number]
+
+export default async function AdminCleanersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string }>
+}) {
+  const { status: rawStatus } = await searchParams
+  const statusFilter = VALID_STATUSES.includes(rawStatus as ValidStatus) ? rawStatus as ValidStatus : null
+
   const supabase = await createClient()
 
-  const { data: cleanersRaw } = await supabase
+  let query = supabase
     .from('cleaners')
     .select(`
       id, display_name, bio, city, district, status,
       total_bookings, average_rating, total_reviews, created_at,
+      bank_verified, bank_account, bank_code,
       profile:profiles(email, phone),
       services(id)
     `)
-    .order('created_at', { ascending: false })
+
+  // UX-1: server-side status filtering via ?status= URL param
+  if (statusFilter) query = query.eq('status', statusFilter)
+
+  const { data: cleanersRaw } = await query.order('created_at', { ascending: false }).limit(100)
   const cleaners = cleanersRaw as unknown as CleanerRow[]
 
   const STATUS_LABELS: Record<string, string> = {
@@ -31,19 +48,31 @@ export default async function AdminCleanersPage() {
     suspended: 'text-red-600 bg-red-50',
   }
 
+  const tabs = [
+    { label: '全部', href: '/admin/cleaners' },
+    { label: '待審核', href: '/admin/cleaners?status=pending' },
+    { label: '已核准', href: '/admin/cleaners?status=approved' },
+    { label: '已停用', href: '/admin/cleaners?status=suspended' },
+  ]
+
   return (
     <div>
       <h1 className="text-2xl font-semibold text-[#1A1A1A] mb-6">清潔師管理</h1>
 
-      {/* Filter tabs */}
+      {/* Filter tabs — server-side via URL params */}
       <div className="flex gap-2 mb-6">
-        {['全部', '待審核', '已核准', '已停用'].map((tab) => (
-          <button key={tab} className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
-            tab === '全部' ? 'bg-[#8FAD82] text-white' : 'bg-white border border-[#E8EDE6] text-[#6B7280] hover:border-[#8FAD82]'
-          }`}>
-            {tab}
-          </button>
-        ))}
+        {tabs.map((tab) => {
+          const isActive = tab.href.includes('status=')
+            ? rawStatus === tab.href.split('=')[1]
+            : !rawStatus
+          return (
+            <Link key={tab.href} href={tab.href} className={`px-4 py-2 rounded-xl text-sm font-medium transition-colors ${
+              isActive ? 'bg-[#8FAD82] text-white' : 'bg-white border border-[#E8EDE6] text-[#6B7280] hover:border-[#8FAD82]'
+            }`}>
+              {tab.label}
+            </Link>
+          )
+        })}
       </div>
 
       <div className="space-y-4">
@@ -74,7 +103,12 @@ export default async function AdminCleanersPage() {
                   </div>
                 </div>
 
-                <AdminCleanerActions cleanerId={cleaner.id} currentStatus={cleaner.status} />
+                <AdminCleanerActions
+                  cleanerId={cleaner.id}
+                  currentStatus={cleaner.status}
+                  hasBankInfo={!!cleaner.bank_account}
+                  bankVerified={cleaner.bank_verified}
+                />
               </div>
             </div>
           )
